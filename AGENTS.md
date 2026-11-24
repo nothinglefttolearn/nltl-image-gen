@@ -5,7 +5,8 @@ This file provides guidance to coding agents working in this repository.
 ## Overview
 
 `nltl_image` is a packaged Python project (src layout) that renders nltl
-shapes into images with Pillow. It is expected to grow into many styles,
+shapes into images with Pillow, and scans photos of notebook pages into
+transparent images of their writing. It is expected to grow into many styles,
 effects and processing steps built on a shared set of building blocks.
 
 Shape geometry and colour values are **not** defined here — they come from
@@ -23,7 +24,8 @@ Only the `art.*` colours are used, named without the group (`"primary"`);
   `nltl_image` (`[tool.uv.build-backend] module-name`). `uv sync` installs it
   editable, so source changes apply without reinstalling.
 - CLI: `uv run nltl-image ...` (`[project.scripts]` → `nltl_image.cli:main`)
-  or `python -m nltl_image`.
+  or `python -m nltl_image`; `uv run nltl-scan ...` →
+  `nltl_image.scan_cli:main`.
 - Dev tools are in the `dev` dependency group and wrapped as mise tasks:
   `mise run test | lint | typecheck | format | format-check`, and
   `mise run check` (format-check + lint + typecheck + test, read-only)
@@ -48,6 +50,9 @@ src/nltl_image/
   surfaces.py   Surface protocol, Canvas; SURFACES registry
   recipe.py     Recipe (frozen), per-effect rng, JSON, save/read_recipe
   render.py     shape_mask (where), fill (what colour), render(recipe)
+  scan.py       photo -> darkness -> threshold -> opacity; trim, square,
+                save_scan/read_scan_info (PNG text chunk `nltl-scan`)
+  scan_cli.py   argparse front end for nltl-scan
   presets/      TOML presets + loader (extends, deep merge) -> Recipe
   cli.py        argparse front end: args layered over preset -> Recipe
   __main__.py   python -m nltl_image
@@ -59,7 +64,8 @@ docs/adr/       architecture decisions
 Dependencies point one way: `cli` → `presets` → `recipe` → `prints`,
 `surfaces` → `noise`; `cli` → `render` → `recipe`; `render` → `geometry`,
 `palette` → `nltl_values`; and `cli` reads `palette` and `nltl_values` for its
-choices. Keep the CLI thin; anything reusable belongs in the library modules.
+choices. `scan_cli` → `scan` → `render` (`fill`), and `scan_cli` borrows
+`cli.output_dir`. Keep the CLI thin; anything reusable belongs in the library modules.
 
 Domain vocabulary (print, surface, ink, background, recipe, preset, seed,
 flat, ...) is defined in `CONTEXT.md`; use those words in code and docs.
@@ -93,3 +99,18 @@ flat, ...) is defined in `CONTEXT.md`; use those words in code and docs.
   JPEG comment). Default CLI output is a transparent PNG in `output/`
   (gitignored), or `$NLTL_IMAGE_OUTPUT_DIR` if set; JPEG output requires a
   background.
+
+## Scanning model
+
+- A scan is not a recipe: it has no shape, effects or seed, and nothing in
+  it is random. It stores a `ScanInfo` (source, colour, threshold,
+  softness, trim, square) instead, so the same photo and settings give the
+  same PNG.
+- `darkness` divides by a local paper estimate (shrink → max filter →
+  blur → enlarge), so lighting cancels; `find_threshold` sits a fixed
+  number of robust standard deviations (median/MAD) above the paper, which
+  assumes paper is most of the photo. Tuning constants are fractions of the
+  long edge, like the effects'.
+- Pillow only: no numpy. Whole-image work goes through Pillow filters,
+  `ImageMath` and `point` lookups; keep per-pixel Python loops out of it
+  (a phone photo is ~12 MP).

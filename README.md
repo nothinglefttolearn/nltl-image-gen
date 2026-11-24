@@ -149,6 +149,43 @@ Library-only settings work here too: screenprint's `starve`, `scale` and
 `tension`, and canvas's `irregularity` and `mottle` (see the docstrings in
 `prints.py` and `surfaces.py`). `nltl-image --help` lists the built-ins.
 
+## Scanning notebook pages
+
+`nltl-scan` lifts the writing off photos of notebook pages: the paper
+becomes transparent and everything written on it is filled with one colour,
+ready to composite.
+
+```bash
+uv run nltl-scan page.jpg                             # writing in primary
+uv run nltl-scan pages/*.jpg --color secondary        # a whole notebook
+uv run nltl-scan page.jpg --color '#FFFFFF' primary   # one PNG per colour
+uv run nltl-scan page.jpg --trim --square             # cropped to the writing, squared
+```
+
+The paper's brightness is measured across the photo, so uneven light and
+soft shadows don't matter. The **threshold**, how much darker than the
+paper a mark must be to keep, is then chosen per photo just above the
+paper's own grain, so faint pencil survives. It's printed with each image
+(`saved output/page-primary.png (threshold 0.125)`).
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--color` | `primary` | Fill colour(s): a palette name or e.g. `'#000000'`. Several make one PNG each. |
+| `--threshold` | found per photo | Darkness relative to the paper, 0–1, below which marks are dropped. Raise it if paper grain or ruled lines come through. |
+| `--softness` | `0.25` | 0 cuts hard: every kept mark is fully solid. Towards 1, faint marks and stroke edges fade out gradually. |
+| `--trim` | off | Crop to the writing plus a small margin. |
+| `--square` | off | Pad to a square with transparency, so a square video crop loses nothing. |
+
+Output is a PNG the size of the photo (after any trim or square), named
+`<photo>-<colour>.png` in `$NLTL_IMAGE_OUTPUT_DIR` or `output/`; `--output`
+picks the path for a single photo and colour. Each PNG carries how it was
+made (source, colour, threshold, softness) in its metadata:
+`read_scan_info("output/page-primary.png")`.
+
+For best results, fill the frame with the page: a dark desk around it shows
+up as a dark band along the page's edge. Ruled lines are kept if they're
+darker than the threshold; raise `--threshold` until they go.
+
 ## Seeds and recipes
 
 Every render has a seed that fixes all its random choices. Without `--seed`
