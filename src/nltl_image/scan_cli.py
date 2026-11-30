@@ -12,7 +12,7 @@ from pathlib import Path
 from PIL import Image, ImageColor
 
 from nltl_image import palette
-from nltl_image.cli import OUTPUT_DIR, OUTPUT_DIR_ENV, output_dir
+from nltl_image.cli import output_dir
 from nltl_image.render import fill
 from nltl_image.scan import DEFAULT_SOFTNESS, ScanInfo, ink, save_scan, square, trim
 
@@ -24,6 +24,9 @@ examples:
   nltl-scan page.jpg --trim --square          # cropped to the writing, then squared
   nltl-scan page.jpg --threshold 0.2          # drop fainter marks than the auto pick
   nltl-scan page.jpg --softness 0             # hard edges, every mark fully solid
+  nltl-scan pages/*.jpg --output scans        # into ./scans instead of here
+
+PNGs are written to the current directory, or the --output directory.
 
 The threshold is found per photo and printed; pass it back with --threshold
 to make a page the same again. Colours: {", ".join(palette.color_names())}, or
@@ -70,8 +73,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--output",
         type=Path,
-        help=f"output .png for a single photo and colour (default: "
-        f"<photo>-<color>.png in ${OUTPUT_DIR_ENV}, or {OUTPUT_DIR}/ if unset)",
+        metavar="DIR",
+        help="directory to write <photo>-scanned-<color>.png into, created if needed "
+        "(default: the current directory)",
     )
     return parser
 
@@ -97,14 +101,7 @@ def main(argv: list[str] | None = None) -> None:
         missing = [str(p) for p in args.photos if not p.is_file()]
         if missing:
             raise ValueError(f"no such photo: {', '.join(missing)}")
-        if args.output and len(args.photos) * len(colors) > 1:
-            raise ValueError(
-                "--output names one file but this makes "
-                f"{len(args.photos) * len(colors)} images; leave it out to write "
-                f"them to ${OUTPUT_DIR_ENV} or {OUTPUT_DIR}/"
-            )
-        if args.output and args.output.suffix.lower() != ".png":
-            raise ValueError("--output must be a .png: scans are transparent")
+        directory = output_dir(args.output)
         if not 0 <= args.softness <= 1:
             raise ValueError(f"softness must be in [0, 1], got {args.softness}")
         if args.threshold is not None and not 0 <= args.threshold < 1:
@@ -119,11 +116,8 @@ def main(argv: list[str] | None = None) -> None:
                     image = trim(image)
                 if args.square:
                     image = square(image)
-                path: Path = (
-                    args.output
-                    or output_dir() / f"{photo_path.stem}-{color_slug(name)}.png"
-                )
-                path.parent.mkdir(parents=True, exist_ok=True)
+                path = directory / f"{photo_path.stem}-scanned-{color_slug(name)}.png"
+                directory.mkdir(parents=True, exist_ok=True)
                 info = ScanInfo(
                     source=photo_path.name,
                     color=name,

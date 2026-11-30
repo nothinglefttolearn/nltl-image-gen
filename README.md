@@ -19,11 +19,10 @@ uv run nltl-image --padding 200                     # 200px margin on all sides
 uv run nltl-image --background '#FFFFFF' --size 1080
 ```
 
-Images are transparent PNGs written to `output/` as
-`nltl-<shape>-<color>[-<preset>]-<timestamp>-s<seed>.png`. Set
-`NLTL_IMAGE_OUTPUT_DIR` to write them somewhere else (relative paths are from
-the current directory, `~` is expanded), or pass `--output` to choose an exact
-path, which wins over both; a `.jpg` path needs `--background`. The default size, 2160px,
+Images are transparent PNGs written to the current directory as
+`nltl-<shape>-<color>[-<preset>]-<timestamp>-s<seed>.png`. Pass
+`--output DIR` to write them into another directory, which is created if
+needed. `--format jpg` writes JPEGs instead, and needs `--background`. The default size, 2160px,
 is the height of a 4K video frame and halves exactly to 1080p.
 `python -m nltl_image` works too, and inside the mise-activated venv plain
 `nltl-image` does.
@@ -45,7 +44,7 @@ Every combination uses the same `--count` seeds, so images with the same
 seed differ only in the settings you varied: the same pull at different
 inks. With `--seed N` the seeds are N, N+1, …; without it they're random.
 An effect option given several values goes in the file name too
-(`nltl-face-primary-ink0.4-…-s123.png`). A batch can't use `--output`.
+(`nltl-face-primary-ink0.4-…-s123.png`).
 
 ## Effects
 
@@ -166,7 +165,7 @@ The paper's brightness is measured across the photo, so uneven light and
 soft shadows don't matter. The **threshold**, how much darker than the
 paper a mark must be to keep, is then chosen per photo just above the
 paper's own grain, so faint pencil survives. It's printed with each image
-(`saved output/page-primary.png (threshold 0.125)`).
+(`saved page-scanned-primary.png (threshold 0.125)`).
 
 | Option | Default | Meaning |
 |---|---|---|
@@ -177,10 +176,9 @@ paper's own grain, so faint pencil survives. It's printed with each image
 | `--square` | off | Pad to a square with transparency, so a square video crop loses nothing. |
 
 Output is a PNG the size of the photo (after any trim or square), named
-`<photo>-<colour>.png` in `$NLTL_IMAGE_OUTPUT_DIR` or `output/`; `--output`
-picks the path for a single photo and colour. Each PNG carries how it was
-made (source, colour, threshold, softness) in its metadata:
-`read_scan_info("output/page-primary.png")`.
+`<photo>-scanned-<colour>.png` in the current directory, or in `--output DIR`. Each
+PNG carries how it was made (source, colour, threshold, softness) in its
+metadata: `read_scan_info("page-scanned-primary.png")`.
 
 For best results, fill the frame with the page: a dark desk around it shows
 up as a dark band along the page's edge. Ruled lines are kept if they're
@@ -198,7 +196,7 @@ JSON in the PNG metadata (or the JPEG comment), so an image you like can be
 reproduced exactly, even after you've forgotten how you made it:
 
 ```bash
-uv run python -c "from nltl_image import read_recipe; print(read_recipe('output/nltl-face-primary-….png'))"
+uv run python -c "from nltl_image import read_recipe; print(read_recipe('nltl-face-primary-….png'))"
 ```
 
 ## Library

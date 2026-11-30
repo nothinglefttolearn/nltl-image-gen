@@ -6,7 +6,6 @@ import pytest
 from PIL import Image, ImageDraw
 
 from nltl_image import palette, read_scan_info
-from nltl_image.cli import OUTPUT_DIR_ENV
 from nltl_image.scan import (
     ScanInfo,
     darkness,
@@ -161,20 +160,22 @@ def page(tmp_path):
 
 
 def scan(tmp_path, monkeypatch, *args):
-    """Run nltl-scan into tmp_path/output and return its files by name."""
-    monkeypatch.chdir(tmp_path)
-    monkeypatch.delenv(OUTPUT_DIR_ENV, raising=False)
+    """Run nltl-scan in a fresh directory under tmp_path (the photos stay
+    outside it) and return the files it wrote, by name."""
+    here = tmp_path / "here"
+    here.mkdir()
+    monkeypatch.chdir(here)
     main([*map(str, args)])
-    return {p.name: p for p in (tmp_path / "output").iterdir()}
+    return {p.name: p for p in here.iterdir()}
 
 
 def test_cli_fills_with_a_palette_colour(tmp_path, monkeypatch, page, capsys):
     made = scan(tmp_path, monkeypatch, page, "--color", "secondary")
-    assert list(made) == ["page-secondary.png"]
-    image = Image.open(made["page-secondary.png"])
+    assert list(made) == ["page-scanned-secondary.png"]
+    image = Image.open(made["page-scanned-secondary.png"])
     r, g, b, _ = cast(tuple[int, ...], image.getpixel((200, 125)))
     assert f"#{r:02X}{g:02X}{b:02X}" == palette.color("secondary")
-    info = read_scan_info(made["page-secondary.png"])
+    info = read_scan_info(made["page-scanned-secondary.png"])
     assert (info.source, info.color) == ("page.jpg", "secondary")
     assert f"(threshold {info.threshold:g})" in capsys.readouterr().out
 
@@ -184,23 +185,27 @@ def test_cli_makes_every_photo_in_every_colour(tmp_path, monkeypatch, page):
     photo(2).save(other)
     made = scan(tmp_path, monkeypatch, page, other, "--color", "primary", "#FFFFFF")
     assert sorted(made) == [
-        "other-FFFFFF.png",
-        "other-primary.png",
-        "page-FFFFFF.png",
-        "page-primary.png",
+        "other-scanned-FFFFFF.png",
+        "other-scanned-primary.png",
+        "page-scanned-FFFFFF.png",
+        "page-scanned-primary.png",
     ]
 
 
 def test_cli_trim_and_square(tmp_path, monkeypatch, page):
     made = scan(tmp_path, monkeypatch, page, "--trim", "--square")
-    image = Image.open(made["page-primary.png"])
+    image = Image.open(made["page-scanned-primary.png"])
     assert image.width == image.height < W
-    assert read_scan_info(made["page-primary.png"]).square
+    assert read_scan_info(made["page-scanned-primary.png"]).square
 
 
-def test_cli_output_path(tmp_path, page):
-    main([str(page), "--output", str(tmp_path / "x.png"), "--threshold", "0.3"])
-    assert read_scan_info(tmp_path / "x.png").threshold == 0.3
+def test_cli_output_directory(tmp_path, page):
+    out = tmp_path / "scans" / "today"
+    main([str(page), "--output", str(out), "--color", "primary", "secondary"])
+    assert sorted(p.name for p in out.iterdir()) == [
+        "page-scanned-primary.png",
+        "page-scanned-secondary.png",
+    ]
 
 
 @pytest.mark.parametrize(
@@ -209,8 +214,6 @@ def test_cli_output_path(tmp_path, page):
         (["--color", "nope"], "unknown color specifier"),
         (["--threshold", "1"], "threshold must be"),
         (["--softness", "-1"], "softness must be"),
-        (["--output", "x.jpg"], "must be a .png"),
-        (["--color", "primary", "secondary", "--output", "x.png"], "makes 2 images"),
     ],
 )
 def test_cli_reports_bad_values(tmp_path, page, capsys, args, message):
@@ -224,3 +227,9 @@ def test_cli_reports_missing_photo(tmp_path, capsys):
     with pytest.raises(SystemExit):
         main([str(tmp_path / "nope.jpg")])
     assert "no such photo" in capsys.readouterr().err
+
+
+def test_cli_output_rejects_a_file(page, capsys):
+    with pytest.raises(SystemExit):
+        main([str(page), "--output", str(page)])
+    assert "--output must be a directory" in capsys.readouterr().err

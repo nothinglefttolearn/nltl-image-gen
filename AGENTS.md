@@ -96,9 +96,9 @@ flat, ...) is defined in `CONTEXT.md`; use those words in code and docs.
   Avoid fine, regular, high-frequency detail that codecs smear or that
   moirés when zoomed; check effects at 1080.
 - Every saved image embeds its recipe (PNG text chunk `nltl-recipe`, or
-  JPEG comment). Default CLI output is a transparent PNG in `output/`
-  (gitignored), or `$NLTL_IMAGE_OUTPUT_DIR` if set; JPEG output requires a
-  background.
+  JPEG comment). Both CLIs write auto-named files into the current
+  directory, or into `--output DIR`, which is always a directory, never a file
+  name (`cli.output_dir`). `nltl-image --format jpg` needs a background.
 
 ## Scanning model
 
