@@ -11,7 +11,6 @@ seed each time.
 
 import argparse
 import itertools
-import os
 import random
 from datetime import datetime
 from pathlib import Path
@@ -26,9 +25,8 @@ from nltl_image.recipe import DEFAULT_SIZE, SEED_LIMIT, Recipe, save
 from nltl_image.render import render
 from nltl_image.surfaces import SURFACES
 
-OUTPUT_DIR = Path("output")
-OUTPUT_DIR_ENV = "NLTL_IMAGE_OUTPUT_DIR"
 NONE = "none"
+FORMATS = ("png", "jpg")
 
 # Effect options: which kind of effect and which effect each one adjusts.
 EFFECT_OPTIONS = {
@@ -53,7 +51,9 @@ examples:
   nltl-image --print screenprint --count 10           # 10 pulls, 10 seeds
   nltl-image --shape face space --print screenprint --ink 0.4 0.7 --count 5
                                                       # 2 shapes x 2 inks x 5 = 20
+  nltl-image --background '#FFFFFF' --format jpg --output renders
 
+Images are written to the current directory, or the --output directory.
 Every image carries its recipe (all settings and the seed) as metadata.
 """
 
@@ -136,8 +136,15 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--output",
         type=Path,
-        help=f"output path, .png or .jpg (default: named PNG in ${OUTPUT_DIR_ENV}, "
-        f"or {OUTPUT_DIR}/ if unset)",
+        metavar="DIR",
+        help="directory to write images into, created if needed "
+        "(default: the current directory)",
+    )
+    parser.add_argument(
+        "--format",
+        choices=FORMATS,
+        default="png",
+        help="png (default, keeps transparency) or jpg (needs --background)",
     )
     return parser
 
@@ -202,11 +209,14 @@ def varied(args: argparse.Namespace) -> list[str]:
     ]
 
 
-def output_dir() -> Path:
-    """Where auto-named images go: $NLTL_IMAGE_OUTPUT_DIR, else ./output."""
-    if value := os.environ.get(OUTPUT_DIR_ENV):
-        return Path(value).expanduser()
-    return OUTPUT_DIR
+def output_dir(value: Path | None) -> Path:
+    """Where images go: the --output directory, else the current directory.
+    Raises ``ValueError`` if --output names something that isn't a directory."""
+    if value is None:
+        return Path()
+    if value.exists() and not value.is_dir():
+        raise ValueError(f"--output must be a directory, but {value} is a file")
+    return value
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -222,15 +232,13 @@ def main(argv: list[str] | None = None) -> None:
             for combo in combinations(args)
             for seed in seeds
         ]
-        if args.output and len(batch) > 1:
-            raise ValueError(
-                f"--output names one file but this makes {len(batch)} images; "
-                f"leave it out to write them to ${OUTPUT_DIR_ENV} or {OUTPUT_DIR}/"
-            )
+        if args.format == "jpg" and any(not r.background for _, r in batch):
+            raise ValueError("--format jpg has no transparency; pass --background")
+        directory = output_dir(args.output)
         stamp = f"{datetime.now():%Y%m%d-%H%M%S}"
         named = varied(args)
         for combo, recipe in batch:
-            path: Path = args.output or output_dir() / "-".join(
+            path = directory / "-".join(
                 [
                     "nltl",
                     recipe.shape,
@@ -238,11 +246,11 @@ def main(argv: list[str] | None = None) -> None:
                     *([Path(args.preset).stem] if args.preset else []),
                     *(f"{option}{getattr(combo, option):g}" for option in named),
                     stamp,
-                    f"s{recipe.seed}.png",
+                    f"s{recipe.seed}.{args.format}",
                 ]
             )
             image = render(recipe)
-            path.parent.mkdir(parents=True, exist_ok=True)
+            directory.mkdir(parents=True, exist_ok=True)
             save(image, recipe, path)
             print(f"saved {path} (seed {recipe.seed})")
     except ValueError as e:

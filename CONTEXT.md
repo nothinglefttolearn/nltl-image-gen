@@ -1,7 +1,8 @@
 # nltl image generation
 
 Renders the nltl shapes, in the nltl colours, as images that look physically
-made: printed, inked, on a material. Output is still images, mostly composited
+made: printed, inked, on a material. Also scans photos of notebook pages into
+images of just their writing. Output is still images, mostly composited
 into video elsewhere; this project never makes video itself.
 
 ## Language
@@ -60,3 +61,18 @@ _Avoid_: paper colour, base
 
 **Ink**:
 The shape's colour as it ends up on the image, after any print has decided where it goes.
+
+### Scans
+
+**Scan**:
+A transparent image of the writing on a photographed page, filled with one colour. Everything that isn't writing (the paper, its shadows) is transparent. Unlike a render, it has no shape, effects or seed.
+_Avoid_: cut-out, extraction, trace
+
+**Paper**:
+In a scan, the page the writing is on, estimated around every point of the photo so uneven light cancels out. Not the background, which is a colour chosen for a render.
+
+**Threshold**:
+How much darker than the paper a mark must be to be kept, from 0 to 1. Found for each photo unless given.
+
+**Softness**:
+How gradually a scan goes from transparent at the threshold to solid: 0 makes every kept mark fully solid.

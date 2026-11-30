@@ -1,16 +1,24 @@
 import re
+import tempfile
+from pathlib import Path
 
 import pytest
 from PIL import Image
 
 from nltl_image import Canvas, Screenprint, read_recipe
-from nltl_image.cli import OUTPUT_DIR_ENV, build_parser, main
+from nltl_image.cli import build_parser, main
 
 
-def run(tmp_path, *args, name="out.png"):
-    out = tmp_path / name
+def render_one(tmp_path, *args) -> Path:
+    """Render one image into a fresh directory under tmp_path; its path."""
+    out = Path(tempfile.mkdtemp(dir=tmp_path))
     main(["--size", "64", "--output", str(out), *args])
-    return read_recipe(out)
+    (path,) = out.iterdir()
+    return path
+
+
+def run(tmp_path, *args):
+    return read_recipe(render_one(tmp_path, *args))
 
 
 def usage_error(capsys, *args):
@@ -21,19 +29,22 @@ def usage_error(capsys, *args):
 
 
 def test_writes_png_with_recipe(tmp_path):
-    recipe = run(tmp_path, "--shape", "space", "--seed", "3")
+    path = render_one(tmp_path, "--shape", "space", "--seed", "3")
+    recipe = read_recipe(path)
     assert (recipe.shape, recipe.size, recipe.seed) == ("space", 64, 3)
-    assert Image.open(tmp_path / "out.png").mode == "RGBA"
+    assert path.suffix == ".png" and Image.open(path).mode == "RGBA"
 
 
 def test_writes_jpeg_with_background(tmp_path):
-    run(tmp_path, "--background", "#FFFFFF", name="out.jpg")
-    assert Image.open(tmp_path / "out.jpg").format == "JPEG"
+    path = render_one(tmp_path, "--background", "#FFFFFF", "--format", "jpg")
+    assert path.suffix == ".jpg" and Image.open(path).format == "JPEG"
+    assert read_recipe(path).background == "#FFFFFF"
 
 
-def test_rejects_jpeg_without_background(tmp_path, capsys):
-    err = usage_error(capsys, "--output", str(tmp_path / "face.jpg"))
-    assert "background" in err
+def test_rejects_jpeg_without_background(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    assert "background" in usage_error(capsys, "--format", "jpg")
+    assert list(tmp_path.iterdir()) == []
 
 
 @pytest.mark.parametrize(
@@ -48,7 +59,7 @@ def test_rejects_jpeg_without_background(tmp_path, capsys):
     ],
 )
 def test_reports_bad_values_as_usage_errors(args, message, capsys, tmp_path):
-    assert message in usage_error(capsys, "--output", str(tmp_path / "x.png"), *args)
+    assert message in usage_error(capsys, "--output", str(tmp_path), *args)
 
 
 def test_print_and_surface_are_independent(tmp_path):
@@ -86,9 +97,8 @@ def test_choosing_an_active_effect_keeps_preset_settings(tmp_path):
 
 def test_default_name_has_preset_and_seed(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
-    monkeypatch.delenv(OUTPUT_DIR_ENV, raising=False)
     main(["--size", "64", "--preset", "worn", "--seed", "123"])
-    (path,) = (tmp_path / "output").iterdir()
+    (path,) = tmp_path.iterdir()
     assert re.fullmatch(r"nltl-face-primary-worn-\d{8}-\d{6}-s123\.png", path.name)
     assert "(seed 123)" in capsys.readouterr().out
 
@@ -97,33 +107,18 @@ def test_help_lists_builtin_presets():
     assert "canvas-print" in build_parser().format_help()
 
 
-def test_output_dir_from_environment(tmp_path, monkeypatch):
+def test_output_is_a_directory_created_if_needed(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv(OUTPUT_DIR_ENV, "renders/today")
-    main(["--size", "64", "--seed", "1"])
-    (path,) = (tmp_path / "renders" / "today").iterdir()
-    assert path.name.startswith("nltl-face-primary-")
-    assert not (tmp_path / "output").exists()
+    main(["--size", "64", "--count", "2", "--output", "renders/today"])
+    made = list((tmp_path / "renders" / "today").iterdir())
+    assert len(made) == 2
+    assert all(p.name.startswith("nltl-face-primary-") for p in made)
 
 
-def test_output_dir_expands_home(tmp_path, monkeypatch):
-    monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.setenv(OUTPUT_DIR_ENV, "~/renders")
-    main(["--size", "64"])
-    assert len(list((tmp_path / "renders").iterdir())) == 1
-
-
-def test_empty_output_dir_means_default(tmp_path, monkeypatch):
-    monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv(OUTPUT_DIR_ENV, "")
-    main(["--size", "64"])
-    assert len(list((tmp_path / "output").iterdir())) == 1
-
-
-def test_output_path_beats_environment(tmp_path, monkeypatch):
-    monkeypatch.setenv(OUTPUT_DIR_ENV, str(tmp_path / "ignored"))
-    run(tmp_path)
-    assert (tmp_path / "out.png").exists() and not (tmp_path / "ignored").exists()
+def test_output_rejects_a_file(tmp_path, capsys):
+    (tmp_path / "x.png").touch()
+    err = usage_error(capsys, "--output", str(tmp_path / "x.png"))
+    assert "--output must be a directory" in err
 
 
 def test_color_choices_are_the_art_palette(capsys):
@@ -139,11 +134,10 @@ def test_new_shape_variants(tmp_path):
 
 
 def batch(tmp_path, monkeypatch, *args):
-    """Run a batch into tmp_path/output and return {file name: recipe}."""
+    """Run a batch in tmp_path and return {file name: recipe}."""
     monkeypatch.chdir(tmp_path)
-    monkeypatch.delenv(OUTPUT_DIR_ENV, raising=False)
     main(["--size", "32", *args])
-    return {p.name: read_recipe(p) for p in (tmp_path / "output").iterdir()}
+    return {p.name: read_recipe(p) for p in tmp_path.iterdir()}
 
 
 def test_count_renders_one_shape_with_different_seeds(tmp_path, monkeypatch):
@@ -192,12 +186,7 @@ def test_batch_rejects_bad_value_before_rendering(tmp_path, monkeypatch, capsys)
     monkeypatch.chdir(tmp_path)
     err = usage_error(capsys, "--print", "screenprint", "--ink", "0.5", "2")
     assert "ink must be" in err
-    assert not (tmp_path / "output").exists()
-
-
-def test_output_path_needs_a_single_image(tmp_path, capsys):
-    err = usage_error(capsys, "--count", "2", "--output", str(tmp_path / "x.png"))
-    assert "--output names one file" in err
+    assert list(tmp_path.iterdir()) == []
 
 
 def test_count_must_be_positive(capsys, tmp_path):

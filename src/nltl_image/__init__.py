@@ -15,6 +15,7 @@ from nltl_image.presets import builtin_presets, load_preset, preset_recipe
 from nltl_image.prints import PRINTS, Print, Screenprint
 from nltl_image.recipe import Recipe, read_recipe, save
 from nltl_image.render import fill, render, shape_mask
+from nltl_image.scan import ScanInfo, ink, lift, read_scan_info, save_scan
 from nltl_image.surfaces import SURFACES, Canvas, Surface
 
 __all__ = [
@@ -23,16 +24,21 @@ __all__ = [
     "Canvas",
     "Print",
     "Recipe",
+    "ScanInfo",
     "Screenprint",
     "Surface",
     "builtin_presets",
     "fill",
     "fractal_noise",
+    "ink",
+    "lift",
     "load_preset",
     "preset_recipe",
     "read_recipe",
+    "read_scan_info",
     "render",
     "save",
+    "save_scan",
     "shape_mask",
     "shape_points",
     "to_pixels",
