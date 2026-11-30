@@ -1,4 +1,4 @@
-"""Command-line front end: arguments -> Recipe -> render -> save.
+"""Command-line front end for nltl-image: arguments -> Recipe -> render -> save.
 
 Settings layer as recipe defaults < --preset < explicit options. --print and
 --surface choose effects; their options (--ink, --depth, ...) only adjust an
@@ -19,6 +19,7 @@ from typing import Any
 import nltl_values
 
 from nltl_image import palette
+from nltl_image.cli.common import output_dir
 from nltl_image.presets import RECIPE_KEYS, builtin_presets, load_preset, preset_recipe
 from nltl_image.prints import PRINTS
 from nltl_image.recipe import DEFAULT_SIZE, SEED_LIMIT, Recipe, save
@@ -207,16 +208,6 @@ def varied(args: argparse.Namespace) -> list[str]:
     return [
         option for option in EFFECT_OPTIONS if len(set(getattr(args, option) or ())) > 1
     ]
-
-
-def output_dir(value: Path | None) -> Path:
-    """Where images go: the --output directory, else the current directory.
-    Raises ``ValueError`` if --output names something that isn't a directory."""
-    if value is None:
-        return Path()
-    if value.exists() and not value.is_dir():
-        raise ValueError(f"--output must be a directory, but {value} is a file")
-    return value
 
 
 def main(argv: list[str] | None = None) -> None:

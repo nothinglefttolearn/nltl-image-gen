@@ -6,7 +6,7 @@ import pytest
 from PIL import Image
 
 from nltl_image import Canvas, Screenprint, read_recipe
-from nltl_image.cli import build_parser, main
+from nltl_image.cli.image import build_parser, main
 
 
 def render_one(tmp_path, *args) -> Path:
