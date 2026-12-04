@@ -12,7 +12,7 @@ from pathlib import Path
 from PIL import Image, ImageColor
 
 from nltl_image import palette
-from nltl_image.cli import output_dir
+from nltl_image.cli.common import output_dir
 from nltl_image.render import fill
 from nltl_image.scan import DEFAULT_SOFTNESS, ScanInfo, ink, save_scan, square, trim
 

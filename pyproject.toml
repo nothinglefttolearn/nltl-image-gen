@@ -1,7 +1,7 @@
 [project]
 name = "nltl-image-gen"
 version = "0.1.0"
-description = "Generate square images of the nltl shapes."
+description = "Render the nltl shapes as images, and scan photos of notebook pages."
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
@@ -10,8 +10,8 @@ dependencies = [
 ]
 
 [project.scripts]
-nltl-image = "nltl_image.cli:main"
-nltl-scan = "nltl_image.scan_cli:main"
+nltl-image = "nltl_image.cli.image:main"
+nltl-scan = "nltl_image.cli.scan:main"
 
 [build-system]
 requires = ["uv_build>=0.13.8,<0.14"]
@@ -22,7 +22,7 @@ build-backend = "uv_build"
 module-name = "nltl_image"
 
 [tool.uv.sources]
-nltl-values = { git = "https://github.com/nothinglefttolearn/nltl-values", tag = "v0.5.0" }
+nltl-values = { git = "https://github.com/nothinglefttolearn/nltl-values", tag = "v0.6.0" }
 
 [dependency-groups]
 dev = [

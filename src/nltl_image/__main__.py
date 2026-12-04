@@ -1,3 +1,3 @@
-from nltl_image.cli import main
+from nltl_image.cli.image import main
 
 main()

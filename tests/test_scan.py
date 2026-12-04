@@ -6,6 +6,7 @@ import pytest
 from PIL import Image, ImageDraw
 
 from nltl_image import palette, read_scan_info
+from nltl_image.cli.scan import main
 from nltl_image.scan import (
     ScanInfo,
     darkness,
@@ -18,7 +19,6 @@ from nltl_image.scan import (
     trim,
     upright,
 )
-from nltl_image.scan_cli import main
 
 W, H = 400, 300
 PEN = (40, 120, 360, 130)  # a dark horizontal stroke
