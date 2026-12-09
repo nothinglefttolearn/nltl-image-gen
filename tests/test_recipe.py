@@ -3,7 +3,7 @@ import json
 import pytest
 from PIL import Image, ImageChops
 
-from nltl_image import Canvas, Recipe, Screenprint, read_recipe, render, save
+from nltl_image import Canvas, Overlay, Recipe, Screenprint, read_recipe, render, save
 
 FULL = Recipe(
     "space",
@@ -11,6 +11,7 @@ FULL = Recipe(
     300,
     padding=10,
     background="#FFFFFF",
+    forms=[Overlay(angle=45, combine="union")],
     prints=[Screenprint(ink=0.6)],
     surfaces=[Canvas(depth=0.5)],
     seed=42,
@@ -50,10 +51,17 @@ def test_json_names_each_effect_and_records_the_version():
     assert "version" in data
 
 
+def test_recipes_saved_before_forms_still_load():
+    data = json.loads(FULL.to_json())
+    del data["forms"]
+    assert Recipe.from_dict(data).forms == ()
+
+
 @pytest.mark.parametrize(
     ("change", "message"),
     [
         ({"prints": [{"name": "woodcut"}]}, "unknown print 'woodcut'"),
+        ({"forms": [{"name": "overlay", "combine": "and"}]}, "combine must be"),
         ({"surfaces": [{"name": "canvas", "grain": 1}]}, "canvas.*grain"),
         ({"surfaces": [{"name": "canvas", "depth": 3}]}, "depth must be"),
     ],
@@ -73,6 +81,18 @@ def test_effects_get_independent_randomness():
     printed = Recipe("face", size=200, prints=[Screenprint()], seed=1)
     both = Recipe("face", size=200, prints=[Screenprint()], surfaces=[Canvas()], seed=1)
     assert same(render(printed).getchannel("A"), render(both).getchannel("A"))
+
+
+def test_forms_apply_before_prints():
+    # A print can't ink outside what the form made, so the form came first.
+    formed = Recipe("face", size=200, forms=[Overlay()], seed=1)
+    printed = Recipe(
+        "face", size=200, forms=[Overlay()], prints=[Screenprint()], seed=1
+    )
+    outside = ImageChops.subtract(
+        render(printed).getchannel("A"), render(formed).getchannel("A")
+    )
+    assert outside.getbbox() is None
 
 
 @pytest.mark.parametrize("suffix", [".png", ".jpg"])

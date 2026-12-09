@@ -7,9 +7,10 @@ Rendering happens in two steps, and each one is a building block in its own righ
 2. ``fill`` paints a colour through a mask onto a background. It says *what*
    the shape looks like.
 
-``render`` runs a whole ``Recipe``: prints transform the mask (they decide
-where ink lands), surfaces transform the filled image (they change colour
-only), and neither needs to know about shape geometry.
+``render`` runs a whole ``Recipe``: forms reshape the mask (they may add ink
+anywhere), prints transform it (they decide where ink lands within it),
+surfaces transform the filled image (they change colour only), and none of
+them needs to know about shape geometry.
 """
 
 from PIL import Image, ImageColor, ImageDraw
@@ -43,7 +44,8 @@ def fill(mask: Image.Image, color: str, background: str | None = None) -> Image.
 def render(recipe: Recipe) -> Image.Image:
     """A ``size`` x ``size`` RGBA image of the recipe's shape in its nltl colour.
 
-    Prints decide where ink lands (mask -> mask), then the mask is filled,
+    Forms reshape the mask, prints decide where ink lands within it (both
+    mask -> mask), then the mask is filled,
     then surfaces change how everything looks (image -> image). Each effect
     gets its own random stream from the recipe's seed.
 
@@ -53,6 +55,8 @@ def render(recipe: Recipe) -> Image.Image:
     colour.
     """
     mask = shape_mask(recipe.shape, recipe.size, recipe.padding)
+    for i, form in enumerate(recipe.forms):
+        mask = form.apply(mask, recipe.rng("form", i, form))
     for i, effect in enumerate(recipe.prints):
         mask = effect.apply(mask, recipe.rng("print", i, effect))
     background = palette.resolve(recipe.background) if recipe.background else None

@@ -1,7 +1,7 @@
 """Recipes: everything needed to render an image again exactly.
 
 A ``Recipe`` names the shape, colour, size, padding, background, each effect
-with its settings, and the seed. ``render(recipe)`` turns it into pixels, and
+(forms, prints, surfaces) with its settings, and the seed. ``render(recipe)`` turns it into pixels, and
 ``save`` writes the recipe into the image file as JSON so every image carries
 its own recipe::
 
@@ -21,6 +21,7 @@ from typing import Any
 from PIL import Image
 from PIL.PngImagePlugin import PngInfo
 
+from nltl_image.forms import FORMS, Form
 from nltl_image.prints import PRINTS, Print
 from nltl_image.surfaces import SURFACES, Surface
 
@@ -29,7 +30,7 @@ SEED_LIMIT = 1_000_000  # seeds stay short enough to read and type
 RECIPE_KEY = "nltl-recipe"  # PNG text chunk name
 JPEG_SUFFIXES = {".jpg", ".jpeg"}
 
-type Effect = Print | Surface
+type Effect = Form | Print | Surface
 
 
 def new_seed() -> int:
@@ -45,6 +46,7 @@ class Recipe:
     padding: int = 0
     background: str | None = None
     # Any sequence is accepted; __post_init__ stores a tuple.
+    forms: Sequence[Form] = ()
     prints: Sequence[Print] = ()
     surfaces: Sequence[Surface] = ()
     seed: int = field(default_factory=new_seed)
@@ -52,6 +54,7 @@ class Recipe:
     def __post_init__(self) -> None:
         # Accept any sequence of effects but store tuples, so recipes stay
         # immutable and compare equal however they were built.
+        object.__setattr__(self, "forms", tuple(self.forms))
         object.__setattr__(self, "prints", tuple(self.prints))
         object.__setattr__(self, "surfaces", tuple(self.surfaces))
 
@@ -65,6 +68,7 @@ class Recipe:
 
     def to_dict(self) -> dict[str, Any]:
         data = {f.name: getattr(self, f.name) for f in fields(self)}
+        data["forms"] = [_effect_to_dict(e) for e in self.forms]
         data["prints"] = [_effect_to_dict(e) for e in self.prints]
         data["surfaces"] = [_effect_to_dict(e) for e in self.surfaces]
         return {**data, "version": version("nltl-image-gen")}
@@ -72,6 +76,8 @@ class Recipe:
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Recipe:
         data = {k: v for k, v in data.items() if k != "version"}
+        # Recipes saved before forms existed have no "forms" key.
+        data["forms"] = [build_effect("form", FORMS, e) for e in data.get("forms", ())]
         data["prints"] = [
             build_effect("print", PRINTS, e) for e in data.get("prints", ())
         ]

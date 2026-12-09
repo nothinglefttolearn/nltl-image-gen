@@ -1,0 +1,5 @@
+description = "The shape and a copy turned a quarter, inked where exactly one of them is"
+
+[form.overlay]
+angle = 90
+combine = "xor"
