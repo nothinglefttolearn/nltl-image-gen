@@ -39,7 +39,7 @@ description = "Render the README example images into docs/images/ (fixed seed)"
 run = """
 set -eu
 tmp=$(mktemp -d)
-for preset in flat poster worn canvas-print; do
+for preset in flat poster worn canvas-print overlay; do
   format=png
   if [ "$preset" = canvas-print ]; then format=jpg; fi
   uv run nltl-image --preset "$preset" --size 1080 --background '#FFFFFF' --seed 7 --format "$format" --output "$tmp"

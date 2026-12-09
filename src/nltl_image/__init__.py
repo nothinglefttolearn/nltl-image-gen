@@ -9,6 +9,7 @@ rather than its submodules::
     save(render(recipe), recipe, "face.png")
 """
 
+from nltl_image.forms import FORMS, Form, Overlay
 from nltl_image.geometry import shape_points, to_pixels
 from nltl_image.noise import fractal_noise
 from nltl_image.presets import builtin_presets, load_preset, preset_recipe
@@ -20,9 +21,12 @@ from nltl_image.surfaces import SURFACES, Canvas, Surface
 from nltl_image.zoom import ZoomInfo, read_zoom_info, save_zoom, zoom, zooms
 
 __all__ = [
+    "FORMS",
     "PRINTS",
     "SURFACES",
     "Canvas",
+    "Form",
+    "Overlay",
     "Print",
     "Recipe",
     "ScanInfo",

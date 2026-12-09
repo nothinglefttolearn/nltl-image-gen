@@ -29,10 +29,10 @@ is the height of a 4K video frame and halves exactly to 1080p.
 
 ## Batches
 
-`--shape`, `--color` and the effect options (`--ink`, `--pull`, `--weave`,
-`--depth`) take several values, and `--count` (`-n`) renders each
-combination of them that many times, each time with a different seed, so
-the print's pattern varies:
+`--shape`, `--color` and the effect options (`--angle`, `--combine`,
+`--ink`, `--pull`, `--weave`, `--depth`) take several values, and `--count`
+(`-n`) renders each combination of them that many times, each time with a
+different seed, so the print's pattern varies:
 
 ```bash
 uv run nltl-image --print screenprint --ink 0.6 -n 10       # 10 different pulls
@@ -48,8 +48,11 @@ An effect option given several values goes in the file name too
 
 ## Effects
 
-There are two kinds of effect, and you can use either, both or neither:
+There are three kinds of effect, and you can use any of them, all or none:
 
+- A **form** changes *the shape itself* before anything is printed. Unlike
+  a print it can add ink outside the original outline. Choose one with
+  `--form`.
 - A **print** decides *where ink lands* inside the shape. It can leave gaps
   but never inks outside the outline. Choose one with `--print`.
 - A **surface** makes the whole image look like it is on a material, ink
@@ -64,8 +67,30 @@ at any size, just with more or fewer pixels.
 |---|---|---|---|
 | ![flat](docs/images/flat.png) | ![poster](docs/images/poster.png) | ![worn](docs/images/worn.png) | ![canvas-print](docs/images/canvas-print.jpg) |
 
-These are the four built-in [presets](#presets) at 1080px on a white
+These are four of the built-in [presets](#presets) at 1080px on a white
 background, seed 7. Regenerate them with `mise run examples`.
+
+### Overlay (form)
+
+The shape drawn twice, the second time turned about the centre of the
+image, with ink wherever a boolean of the two says. By default that's
+*xor*: the copy cuts holes where it overlaps the shape and adds ink where
+it doesn't. It works on any `--shape`, and prints and surfaces then apply
+to the combined shape as usual.
+
+```bash
+uv run nltl-image --form overlay                            # face xor face turned 90°
+uv run nltl-image --shape face3 --form overlay --angle 180
+uv run nltl-image --form overlay --angle 45 --combine union
+uv run nltl-image --preset overlay --print screenprint --surface canvas
+```
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--angle` | `90` | How far the copy is turned, in degrees counter-clockwise. Multiples of 90 stay inside the square exactly with hard edges; other angles cut the copy's corners off at the image edge. |
+| `--combine` | `xor` | `xor`: ink where exactly one of them is. `union`: where either is. `intersect`: where both are. `subtract`: the shape minus the copy. |
+
+![overlay](docs/images/overlay.png)
 
 ### Screenprint (print)
 
@@ -108,7 +133,8 @@ The defaults are tuned for video: threads are about 13px at 2160 and 6px at
 weaves turn to mush or moiré once the image is encoded or zoomed.
 
 Options only adjust an effect that is active: `--ink` without
-`--print screenprint` (or a preset that has it) is an error.
+`--print screenprint` (or a preset that has it) is an error, and so is
+`--angle` without `--form overlay`.
 
 ## Presets
 
@@ -129,6 +155,7 @@ uv run nltl-image --preset my-look.toml                 # your own file
 | `poster` | A good screenprint pull: nearly full, slight wear towards the end. |
 | `worn` | The end of the run: the screen is drying out and gaps take over. Extends `poster`. |
 | `canvas-print` | A `poster` pull on canvas. Extends `poster`. |
+| `overlay` | The shape xor itself turned a quarter (the Overlay form), flat. |
 
 A preset file is TOML. `extends` takes a built-in name or a path relative
 to the file, and settings in the extending file win:
@@ -222,7 +249,7 @@ one is picked at random and shown in the filename and the output
 (`saved … (seed 48213)`).
 
 Every image also carries its **recipe**: shape, colour, size, padding,
-background, each effect with all its settings, and the seed. It's stored as
+background, each effect (forms, prints, surfaces) with all its settings, and the seed. It's stored as
 JSON in the PNG metadata (or the JPEG comment), so an image you like can be
 reproduced exactly, even after you've forgotten how you made it:
 
@@ -246,8 +273,9 @@ mask = Screenprint().apply(shape_mask("space", 2160), random.Random(1))
 Canvas().apply(fill(mask, "#000000", background="#FFFFFF"), random.Random(2))
 ```
 
-`Recipe` accepts any number of prints and surfaces, applied in order; the
-CLI chooses at most one of each.
+`Recipe` accepts any number of forms, prints and surfaces, applied in that
+order; the CLI chooses at most one of each. `Overlay(angle=45).apply(mask, rng)`
+works on any mask by hand, like the others.
 
 ## Development
 

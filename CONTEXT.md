@@ -19,6 +19,14 @@ _Avoid_: art colour, brand colour, web colour
 
 ### Effects
 
+**Form**:
+An effect that changes the shape itself before anything is printed: it decides the outline that prints then work within. Unlike a print it can add ink outside the original shape. Overlay is a form.
+_Avoid_: style, transform, distortion
+
+**Overlay**:
+A form where the shape is drawn twice, the second copy turned about the centre, and ink goes where a boolean of the two says: by default where exactly one of them is (xor), or where either is (union), both are (intersect), or only the shape is (subtract).
+_Avoid_: twist, mirror
+
 **Print**:
 An effect that decides where ink lands within a shape. It can take ink away but never adds it beyond the shape's outline. Screenprint is a print.
 _Avoid_: texture, coverage effect
@@ -34,7 +42,7 @@ A print where ink is pushed through a mesh by a squeegee. The ink runs out along
 A surface that looks like artist's cotton canvas: a regular plain weave of slightly irregular threads. It shades colour lighter on the raised threads and darker between them.
 
 **Flat**:
-A render with no print and no surface: every ink pixel is exactly the shape's colour. It is what you get when no effects are chosen.
+A render with no form, no print and no surface: every ink pixel is exactly the shape's colour. It is what you get when no effects are chosen.
 _Avoid_: cel-shaded, plain
 
 **Weave**:
@@ -46,7 +54,7 @@ The spacing of a canvas's threads, as a fraction of the image edge.
 The single number that fixes every random choice in a render. Every render has one, chosen at random when not given.
 
 **Recipe**:
-Everything needed to render an image again exactly: shape, colour, size, padding, background, each effect with its settings, and the seed. Every image carries its own recipe.
+Everything needed to render an image again exactly: shape, colour, size, padding, background, each effect (forms, prints, surfaces) with its settings, and the seed. Every image carries its own recipe.
 _Avoid_: config, settings, metadata
 
 **Preset**:

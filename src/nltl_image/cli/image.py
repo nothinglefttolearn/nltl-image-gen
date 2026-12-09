@@ -1,8 +1,8 @@
 """Command-line front end for nltl-image: arguments -> Recipe -> render -> save.
 
-Settings layer as recipe defaults < --preset < explicit options. --print and
---surface choose effects; their options (--ink, --depth, ...) only adjust an
-effect that is active. No rendering logic lives here.
+Settings layer as recipe defaults < --preset < explicit options. --form,
+--print and --surface choose effects; their options (--angle, --ink, --depth,
+...) only adjust an effect that is active. No rendering logic lives here.
 
 A batch: --shape, --color and the effect options take several values, and
 --count renders each combination of them that many times, with a different
@@ -19,6 +19,7 @@ import nltl_values
 
 from nltl_image import palette
 from nltl_image.cli.common import batch_seeds, output_dir
+from nltl_image.forms import COMBINES, FORMS
 from nltl_image.presets import RECIPE_KEYS, builtin_presets, load_preset, preset_recipe
 from nltl_image.prints import PRINTS
 from nltl_image.recipe import DEFAULT_SIZE, Recipe, save
@@ -30,6 +31,8 @@ FORMATS = ("png", "jpg")
 
 # Effect options: which kind of effect and which effect each one adjusts.
 EFFECT_OPTIONS = {
+    "angle": ("form", "overlay"),
+    "combine": ("form", "overlay"),
     "ink": ("print", "screenprint"),
     "pull": ("print", "screenprint"),
     "weave": ("surface", "canvas"),
@@ -44,6 +47,8 @@ examples:
   nltl-image                                          # flat face, primary, 2160px
   nltl-image --shape space --color secondary
   nltl-image --shape face3 --background canvas        # palette background
+  nltl-image --form overlay                           # face XOR face turned 90 degrees
+  nltl-image --form overlay --angle 45 --combine union
   nltl-image --print screenprint --ink 0.6 --seed 7
   nltl-image --surface canvas --background '#FFFFFF'
   nltl-image --preset canvas-print --ink 0.7          # preset, one setting changed
@@ -85,6 +90,23 @@ def build_parser() -> argparse.ArgumentParser:
         "--background",
         help="colour of the material: a palette colour or e.g. '#FFFFFF' "
         "(default: transparent)",
+    )
+
+    forms = parser.add_argument_group("form: the shape itself")
+    forms.add_argument("--form", choices=[*sorted(FORMS), NONE])
+    forms.add_argument(
+        "--angle",
+        type=float,
+        nargs="+",
+        help="overlay: how far the copy is turned, in degrees counter-clockwise "
+        "(default 90)",
+    )
+    forms.add_argument(
+        "--combine",
+        nargs="+",
+        choices=list(COMBINES),
+        help="overlay: how the shape and its turned copy combine (default xor: "
+        "ink where exactly one of them is)",
     )
 
     prints = parser.add_argument_group("print: where ink lands")
@@ -154,7 +176,7 @@ def layer(preset: dict[str, Any], args: argparse.Namespace) -> dict[str, Any]:
     layered = {k: v for k, v in preset.items() if k in RECIPE_KEYS}
     layered |= {k: v for k in RECIPE_KEYS if (v := getattr(args, k)) is not None}
 
-    for kind in ("print", "surface"):
+    for kind in ("form", "print", "surface"):
         table = {name: dict(s) for name, s in preset.get(kind, {}).items()}
         match getattr(args, kind):
             case None:
@@ -196,6 +218,10 @@ def varied(args: argparse.Namespace) -> list[str]:
     ]
 
 
+def _label(value: float | str) -> str:
+    return f"{value:g}" if isinstance(value, float) else value
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -221,7 +247,7 @@ def main(argv: list[str] | None = None) -> None:
                     recipe.shape,
                     recipe.color,
                     *([Path(args.preset).stem] if args.preset else []),
-                    *(f"{option}{getattr(combo, option):g}" for option in named),
+                    *(f"{option}{_label(getattr(combo, option))}" for option in named),
                     stamp,
                     f"s{recipe.seed}.{args.format}",
                 ]

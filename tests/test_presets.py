@@ -2,6 +2,7 @@ import pytest
 
 from nltl_image import (
     Canvas,
+    Overlay,
     Recipe,
     Screenprint,
     builtin_presets,
@@ -41,6 +42,12 @@ def test_canvas_print_adds_a_surface_to_its_base():
     assert isinstance(recipe.surfaces[0], Canvas)
 
 
+def test_overlay_preset_is_just_the_form():
+    recipe = preset_recipe(load_preset("overlay"))
+    assert recipe.forms == (Overlay(angle=90, combine="xor"),)
+    assert recipe.prints == recipe.surfaces == ()
+
+
 def test_description_is_not_inherited(tmp_path):
     path = write(tmp_path, "mine.toml", 'extends = "poster"\n')
     assert "description" not in load_preset(str(path))
@@ -65,6 +72,7 @@ def test_preset_recipe_takes_a_seed():
         ("seed = 3\n", "seed"),
         ('colour = "primary"\n', "unknown key 'colour'"),
         ("[print.woodcut]\n", "unknown print 'woodcut'"),
+        ("[form.spin]\n", "unknown form 'spin'"),
         ("[surface.canvas]\ngrain = 1\n", "grain"),
     ],
 )

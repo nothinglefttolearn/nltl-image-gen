@@ -1,8 +1,8 @@
 """Presets: named, partial recipes for reuse.
 
 A preset is a TOML file. It can set any recipe field except the seed, name
-effects and their settings in ``[print.<name>]`` and ``[surface.<name>]``
-tables, and ``extends`` another preset (a built-in name or a file path,
+effects and their settings in ``[form.<name>]``, ``[print.<name>]`` and
+``[surface.<name>]`` tables, and ``extends`` another preset (a built-in name or a file path,
 relative to the extending file)::
 
     description = "A good pull on canvas, a little heavier"
@@ -21,12 +21,13 @@ from importlib.resources import files
 from pathlib import Path
 from typing import Any
 
+from nltl_image.forms import FORMS
 from nltl_image.prints import PRINTS
 from nltl_image.recipe import Recipe, build_effect
 from nltl_image.surfaces import SURFACES
 
 RECIPE_KEYS = {"shape", "color", "size", "padding", "background"}
-PRESET_KEYS = RECIPE_KEYS | {"description", "extends", "print", "surface"}
+PRESET_KEYS = RECIPE_KEYS | {"description", "extends", "form", "print", "surface"}
 
 _BUILTINS = files(__name__)
 
@@ -55,6 +56,10 @@ def preset_recipe(preset: dict[str, Any], seed: int | None = None) -> Recipe:
     """Turn a loaded preset into a ``Recipe``. Fields the preset leaves out
     keep the recipe defaults; with no ``seed`` a random one is chosen."""
     fields = {k: v for k, v in preset.items() if k in RECIPE_KEYS}
+    fields["forms"] = [
+        build_effect("form", FORMS, {"name": name, **settings})
+        for name, settings in preset.get("form", {}).items()
+    ]
     fields["prints"] = [
         build_effect("print", PRINTS, {"name": name, **settings})
         for name, settings in preset.get("print", {}).items()

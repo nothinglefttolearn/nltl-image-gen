@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from nltl_image import Canvas, Screenprint, read_recipe
+from nltl_image import Canvas, Overlay, Screenprint, read_recipe
 from nltl_image.cli.image import build_parser, main
 
 
@@ -55,6 +55,7 @@ def test_rejects_jpeg_without_background(tmp_path, monkeypatch, capsys):
         (["--print", "screenprint", "--ink", "2"], "ink must be"),
         (["--ink", "0.5"], "--ink needs --print screenprint"),
         (["--depth", "0.5"], "--depth needs --surface canvas"),
+        (["--angle", "45"], "--angle needs --form overlay"),
         (["--preset", "nope"], "unknown preset"),
     ],
 )
@@ -76,6 +77,27 @@ def test_options_adjust_their_effect(tmp_path):
     )  # fmt: skip
     assert recipe.prints == (Screenprint(ink=0.4, pull=90),)
     assert recipe.surfaces == (Canvas(weave=0.01, depth=0.5),)
+
+
+def test_form_and_its_options(tmp_path):
+    assert run(tmp_path, "--form", "overlay").forms == (Overlay(),)
+    recipe = run(tmp_path, "--form", "overlay", "--angle", "45", "--combine", "union")
+    assert recipe.forms == (Overlay(angle=45, combine="union"),)
+    assert run(tmp_path, "--preset", "overlay", "--form", "none").forms == ()
+
+
+def test_combine_choices(capsys):
+    assert "invalid choice" in usage_error(
+        capsys, "--form", "overlay", "--combine", "and"
+    )
+
+
+def test_varied_combine_is_in_the_name(tmp_path, monkeypatch):
+    made = batch(
+        tmp_path, monkeypatch, "--form", "overlay", "--combine", "xor", "union"
+    )
+    assert {r.forms[0].combine for r in made.values()} == {"xor", "union"}
+    assert any("-combineunion-" in name for name in made)
 
 
 def test_options_override_a_preset(tmp_path):
