@@ -76,3 +76,9 @@ How much darker than the paper a mark must be to be kept, from 0 to 1. Found for
 
 **Softness**:
 How gradually a scan goes from transparent at the threshold to solid: 0 makes every kept mark fully solid.
+
+### Zooms
+
+**Zoom**:
+A close-up of an existing image: a randomly placed part of it, enlarged back to the image's own size. Its only random choice, where the part is, comes from a seed. Unlike a render it has no shape or effects; it records its source, zoom and the box it came from instead.
+_Avoid_: crop (a zoom is always enlarged to full size), detail, close-up

@@ -11,7 +11,6 @@ seed each time.
 
 import argparse
 import itertools
-import random
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -19,10 +18,10 @@ from typing import Any
 import nltl_values
 
 from nltl_image import palette
-from nltl_image.cli.common import output_dir
+from nltl_image.cli.common import batch_seeds, output_dir
 from nltl_image.presets import RECIPE_KEYS, builtin_presets, load_preset, preset_recipe
 from nltl_image.prints import PRINTS
-from nltl_image.recipe import DEFAULT_SIZE, SEED_LIMIT, Recipe, save
+from nltl_image.recipe import DEFAULT_SIZE, Recipe, save
 from nltl_image.render import render
 from nltl_image.surfaces import SURFACES
 
@@ -187,19 +186,6 @@ def combinations(args: argparse.Namespace) -> list[argparse.Namespace]:
         argparse.Namespace(**vars(args) | dict(zip(given, values, strict=True)))
         for values in itertools.product(*given.values())
     ]
-
-
-def batch_seeds(count: int, first: int | None) -> list[int]:
-    """``count`` distinct seeds: consecutive from ``first``, else random.
-
-    Each combination in a batch uses the same seeds, so images with the same
-    seed differ only in the varied settings (the same pull at two inks).
-    """
-    if count < 1:
-        raise ValueError("--count must be at least 1")
-    if first is None:
-        return random.sample(range(SEED_LIMIT), count)
-    return [first + i for i in range(count)]
 
 
 def varied(args: argparse.Namespace) -> list[str]:

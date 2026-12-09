@@ -1,7 +1,7 @@
 [project]
 name = "nltl-image-gen"
 version = "0.1.0"
-description = "Render the nltl shapes as images, and scan photos of notebook pages."
+description = "Render the nltl shapes as images, scan photos of notebook pages, and zoom into images."
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
@@ -12,6 +12,7 @@ dependencies = [
 [project.scripts]
 nltl-image = "nltl_image.cli.image:main"
 nltl-scan = "nltl_image.cli.scan:main"
+nltl-zoom = "nltl_image.cli.zoom:main"
 
 [build-system]
 requires = ["uv_build>=0.13.8,<0.14"]

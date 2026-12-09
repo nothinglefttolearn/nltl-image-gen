@@ -184,6 +184,37 @@ For best results, fill the frame with the page: a dark desk around it shows
 up as a dark band along the page's edge. Ruled lines are kept if they're
 darker than the threshold; raise `--threshold` until they go.
 
+## Zooming into images
+
+`nltl-zoom` makes close-ups of images you already have (renders, scans,
+photos, anything): it crops a randomly placed part of each image and
+enlarges it back to the image's own size, so every output has the same
+dimensions as its input.
+
+```bash
+uv run nltl-zoom face.png                        # one 2x zoom
+uv run nltl-zoom face.png --count 10             # 10 zooms, each somewhere else
+uv run nltl-zoom renders/*.png -n 5 --zoom 4     # 5 closer zooms of every image
+uv run nltl-zoom face.png -n 3 --seed 7          # seeds 7, 8, 9: repeatable
+```
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--count` (`-n`) | `1` | Zooms to make of each image, each at its own random place. |
+| `--zoom` | `2` | How much to enlarge: the crop is 1/zoom of the image's width and height. At least 1. |
+| `--seed` | random | Seed for the first zoom; the rest use the following seeds. |
+
+The crop always lies wholly inside the image. Each zoom has its own seed,
+and every image uses the same seeds, so with images of one size the same
+seed zooms into the same spot of each. Output is named
+`<image>-zoom<zoom>-s<seed>.png` (`.jpg` for a JPEG input) in the current
+directory, or in `--output DIR`. PNGs keep their transparency. Each image
+carries how it was made (source, zoom, seed and the exact crop box) in its
+metadata: `read_zoom_info("face-zoom2-s7.png")`.
+
+Zooming enlarges pixels, so a 4x zoom of a 2160px render has the detail of
+a 540px one. Render bigger (`--size`) if close-ups need to stay sharp.
+
 ## Seeds and recipes
 
 Every render has a seed that fixes all its random choices. Without `--seed`
